@@ -1,4 +1,4 @@
-import { Copy, Download, ExternalLink, Check } from "lucide-react";
+import { Copy, Download, ExternalLink, Check, QrCode } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { type ShortUrlResponse, getQrCodeUrl, getQrCodeDownloadUrl } from "@/lib/api";
 import { useState } from "react";
@@ -9,6 +9,7 @@ interface Props {
 
 export default function ResultCard({ result }: Props) {
   const [copied, setCopied] = useState(false);
+  const [showQr, setShowQr] = useState(false);
 
   const handleCopy = async () => {
     await navigator.clipboard.writeText(result.shortUrl);
@@ -55,21 +56,32 @@ export default function ResultCard({ result }: Props) {
         <span className="font-medium">Original:</span> {result.originalUrl}
       </div>
 
-      <div className="flex flex-col items-center gap-4 pt-2">
-        <div className="rounded-xl border border-border p-3 bg-background">
-          <img
-            src={getQrCodeUrl(result.code)}
-            alt="QR Code"
-            className="w-40 h-40"
-          />
+      <button
+        type="button"
+        onClick={() => setShowQr(!showQr)}
+        className="flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-primary transition-colors"
+      >
+        <QrCode className="h-4 w-4" />
+        {showQr ? "Ocultar QR Code" : "Mostrar QR Code"}
+      </button>
+
+      {showQr && (
+        <div className="flex flex-col items-center gap-4 pt-2 animate-in fade-in slide-in-from-top-2 duration-300">
+          <div className="rounded-xl border border-border p-3 bg-background">
+            <img
+              src={getQrCodeUrl(result.code)}
+              alt="QR Code"
+              className="w-40 h-40"
+            />
+          </div>
+          <Button variant="secondary" size="sm" asChild className="rounded-xl">
+            <a href={getQrCodeDownloadUrl(result.code)} download>
+              <Download className="h-4 w-4 mr-2" />
+              Baixar QR Code
+            </a>
+          </Button>
         </div>
-        <Button variant="secondary" size="sm" asChild className="rounded-xl">
-          <a href={getQrCodeDownloadUrl(result.code)} download>
-            <Download className="h-4 w-4 mr-2" />
-            Baixar QR Code
-          </a>
-        </Button>
-      </div>
+      )}
     </div>
   );
 }
