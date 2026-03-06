@@ -26,8 +26,13 @@ export default function UrlShortenerForm({ onResult }: Props) {
         : await shortenUrl(url);
       onResult(result);
       toast.success("Link encurtado com sucesso!");
-    } catch {
-      toast.error("Erro ao encurtar o link. Tente novamente.");
+    } catch (err) {
+      const rawMessage = err instanceof Error ? err.message : "";
+      const message = rawMessage.toLowerCase().includes("already exists")
+        ? "Esse código personalizado já existe. Tente outro."
+        : rawMessage;
+
+      toast.error(message || "Erro ao encurtar o link. Tente novamente.");
     } finally {
       setLoading(false);
     }

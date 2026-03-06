@@ -1,41 +1,94 @@
-const API_BASE = "https://url-shortener-api-aotk.onrender.com";
+const API_BASE = "http://localhost:8080";
 
 export interface ShortUrlResponse {
-  id: string;
-  originalUrl: string;
   code: string;
   shortUrl: string;
-  createdAt: string;
+  originalUrl: string;
 }
 
-export async function shortenUrl(url: string): Promise<ShortUrlResponse> {
-  const res = await fetch(`${API_BASE}/short-urls`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ url }),
-  });
-  if (!res.ok) throw new Error("Erro ao encurtar URL");
+export function extractCodeFromShortUrl(shortUrl: string): string | undefined {
+  const trimmed = shortUrl.trim();
+  if (!trimmed) return undefined;
+
+  try {
+    if (trimmed.includes("://")) {
+      const url = new URL(trimmed);
+      const path = url.pathname.replace(/^\/+/, "");
+      const code = path.split("/")[0];
+      return code || undefined;
+    }
+  } catch {
+    // ignore
+  }
+
+  const withoutLeadingSlash = trimmed.replace(/^\/+/, "");
+  const firstSegment = withoutLeadingSlash.split("/")[0];
+  return firstSegment || undefined;
+}
+
+function normalizeShortUrlResponse(payload: unknown): ShortUrlResponse {
+  const data = payload as Record<string, unknown>;
+
+  const shortUrl =
+    (typeof data.shortUrl === "string" && data.shortUrl) ||
+    (typeof data.shortenedUrl === "string" && data.shortenedUrl) ||
+    (typeof data.url === "string" && data.url) ||
+    "";
+
+  const originalUrl =
+    (typeof data.originalUrl === "string" && data.originalUrl) ||
+    (typeof data.original === "string" && data.original) ||
+    "";
+
+  const code =
+    (typeof data.code === "string" && data.code) ||
+    (typeof data.shortCode === "string" && data.shortCode) ||
+    (typeof data.customShortCode === "string" && data.customShortCode) ||
+    (shortUrl ? extractCodeFromShortUrl(shortUrl) : undefined) ||
+    "";
+
+  if (!shortUrl || !originalUrl || !code) {
+    throw new Error("Resposta inválida do servidor");
+  }
+
+  return { shortUrl, originalUrl, code };
+}
+
+async function request<T>(url: string, options?: RequestInit): Promise<T> {
+  const res = await fetch(url, options);
+
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(text || "Erro na requisição");
+  }
+
   return res.json();
 }
 
-export async function shortenCustomUrl(url: string, code: string): Promise<ShortUrlResponse> {
-  const res = await fetch(`${API_BASE}/short-urls/custom`, {
+export function shortenUrl(url: string) {
+  return request<unknown>(`${API_BASE}/short-urls`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ url, code }),
-  });
-  if (!res.ok) throw new Error("Erro ao criar URL personalizada");
-  return res.json();
+    body: JSON.stringify({ originalUrl: url }),
+  }).then(normalizeShortUrlResponse);
+}
+
+export function shortenCustomUrl(url: string, customShortCode: string) {
+  return request<unknown>(`${API_BASE}/short-urls/custom`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ originalUrl: url, customShortCode }),
+  }).then(normalizeShortUrlResponse);
 }
 
 export function getQrCodeUrl(code: string): string {
-  return `${API_BASE}/${code}/qr-code`;
+  return `${API_BASE}/${encodeURIComponent(code)}/qr-code`;
 }
 
 export function getQrCodeDownloadUrl(code: string): string {
-  return `${API_BASE}/${code}/qr-code/download`;
+  return `${API_BASE}/${encodeURIComponent(code)}/qr-code/download`;
 }
 
 export function getRedirectUrl(code: string): string {
-  return `${API_BASE}/${code}`;
+  return `${API_BASE}/${encodeURIComponent(code)}`;
 }

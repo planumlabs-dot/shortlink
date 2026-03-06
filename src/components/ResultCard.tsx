@@ -1,6 +1,6 @@
 import { Copy, Download, ExternalLink, Check, QrCode } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { type ShortUrlResponse, getQrCodeUrl, getQrCodeDownloadUrl } from "@/lib/api";
+import { type ShortUrlResponse, extractCodeFromShortUrl, getQrCodeUrl, getQrCodeDownloadUrl } from "@/lib/api";
 import { useState } from "react";
 
 interface Props {
@@ -10,6 +10,8 @@ interface Props {
 export default function ResultCard({ result }: Props) {
   const [copied, setCopied] = useState(false);
   const [showQr, setShowQr] = useState(false);
+
+  const codeForQr = result.code || extractCodeFromShortUrl(result.shortUrl) || "";
 
   const handleCopy = async () => {
     await navigator.clipboard.writeText(result.shortUrl);
@@ -69,13 +71,13 @@ export default function ResultCard({ result }: Props) {
         <div className="flex flex-col items-center gap-4 pt-2 animate-in fade-in slide-in-from-top-2 duration-300">
           <div className="rounded-xl border border-border p-3 bg-background">
             <img
-              src={getQrCodeUrl(result.code)}
+              src={getQrCodeUrl(codeForQr)}
               alt="QR Code"
               className="w-40 h-40"
             />
           </div>
           <Button variant="secondary" size="sm" asChild className="rounded-xl">
-            <a href={getQrCodeDownloadUrl(result.code)} download>
+            <a href={getQrCodeDownloadUrl(codeForQr)} download>
               <Download className="h-4 w-4 mr-2" />
               Baixar QR Code
             </a>
