@@ -12,6 +12,13 @@ A simple URL shortener web app.
 
 ## Getting started
 
+## Environment variables
+
+- `VITE_API_BASE_URL` (optional)
+	- Local dev example: `http://localhost:8080`
+	- Production example: `https://url-shortener-api-aotk.onrender.com`
+	- If not set, the app uses `https://url-shortener-api-aotk.onrender.com`.
+
 Install dependencies:
 
 ```sh
