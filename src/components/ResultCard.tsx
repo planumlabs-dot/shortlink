@@ -1,7 +1,7 @@
 import { Copy, Download, ExternalLink, Check, QrCode } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { type ShortUrlResponse, extractCodeFromShortUrl, getQrCodeUrl, getQrCodeDownloadUrl } from "@/lib/api";
-import { useState } from "react";
+import { type ShortUrlResponse, extractCodeFromShortUrl, getClicks, getQrCodeUrl, getQrCodeDownloadUrl } from "@/lib/api";
+import { useEffect, useState } from "react";
 
 interface Props {
   result: ShortUrlResponse;
@@ -10,8 +10,30 @@ interface Props {
 export default function ResultCard({ result }: Props) {
   const [copied, setCopied] = useState(false);
   const [showQr, setShowQr] = useState(false);
+  const [clicks, setClicks] = useState<number | null>(null);
 
   const codeForQr = result.code || extractCodeFromShortUrl(result.shortUrl) || "";
+
+  useEffect(() => {
+    let cancelled = false;
+
+    if (!codeForQr) {
+      setClicks(null);
+      return;
+    }
+
+    getClicks(codeForQr)
+      .then((value) => {
+        if (!cancelled) setClicks(value);
+      })
+      .catch(() => {
+        if (!cancelled) setClicks(null);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [codeForQr]);
 
   const handleCopy = async () => {
     await navigator.clipboard.writeText(result.shortUrl);
@@ -56,6 +78,10 @@ export default function ResultCard({ result }: Props) {
 
       <div className="text-sm text-muted-foreground truncate">
         <span className="font-medium">Original:</span> {result.originalUrl}
+      </div>
+
+      <div className="text-sm text-muted-foreground">
+        <span className="font-medium">Cliques:</span> {clicks ?? "—"}
       </div>
 
       <button

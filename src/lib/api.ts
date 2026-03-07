@@ -81,6 +81,28 @@ export function shortenCustomUrl(url: string, customShortCode: string) {
   }).then(normalizeShortUrlResponse);
 }
 
+export function getClicks(code: string) {
+  return request<number>(`${API_BASE}/${encodeURIComponent(code)}/stats`);
+}
+
+let keepAliveStarted = false;
+
+export function startKeepAlive() {
+  if (keepAliveStarted) return;
+  keepAliveStarted = true;
+
+  if (import.meta.env.MODE === "test") return;
+
+  const ping = () => {
+    fetch(API_BASE, { method: "GET" }).catch(() => {
+      // ignore
+    });
+  };
+
+  ping();
+  setInterval(ping, 5 * 60 * 1000);
+}
+
 export function getQrCodeUrl(code: string): string {
   return `${API_BASE}/${encodeURIComponent(code)}/qr-code`;
 }
